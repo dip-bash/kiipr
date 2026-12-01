@@ -134,7 +134,7 @@ func (s *Store) ImportLegacyJSON(ctx context.Context, path string, limit, maxByt
 	defer func() { _ = tx.Rollback() }()
 	for _, it := range items {
 		text := strings.ToValidUTF8(it.Text, "\uFFFD")
-		if strings.TrimSpace(text) == "" || len(text) > maxBytes {
+		if strings.TrimSpace(text) == "" || (maxBytes > 0 && len(text) > maxBytes) {
 			continue
 		}
 		copied := int64(it.CopiedAt)

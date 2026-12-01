@@ -368,6 +368,9 @@ func (w *wlConn) readOffer(id uint32, lim Limits) (Item, bool) {
 	for _, c := range candidates(w.offers[id]) {
 		data, ok := w.readMime(id, c.mime, maxFor(c, lim))
 		if !ok {
+			if c.kind == KindFiles {
+				continue
+			}
 			return Item{}, false
 		}
 		if it, ok := buildItem(c, data, lim); ok {

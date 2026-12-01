@@ -112,26 +112,29 @@ func attachTTY() (restore func(), err error) {
 	if err != nil {
 		return nil, fmt.Errorf("kiipr's interface needs a terminal (no /dev/tty): %w", err)
 	}
+	restore = func() {
+		for fd := 0; fd < 2; fd++ {
+			if needs[fd] && saved[fd] > 0 {
+				_ = syscall.Dup3(saved[fd], fd, 0)
+				_ = syscall.Close(saved[fd])
+				saved[fd] = 0
+			}
+		}
+		_ = tty.Close()
+	}
 	for fd := 0; fd < 2; fd++ {
 		if !needs[fd] {
 			continue
 		}
 		if saved[fd], err = syscall.Dup(fd); err != nil {
-			_ = tty.Close()
+			saved[fd] = 0
+			restore()
 			return nil, err
 		}
 		if err := syscall.Dup3(int(tty.Fd()), fd, 0); err != nil {
-			_ = tty.Close()
+			restore()
 			return nil, err
 		}
 	}
-	return func() {
-		for fd := 0; fd < 2; fd++ {
-			if needs[fd] {
-				_ = syscall.Dup3(saved[fd], fd, 0)
-				_ = syscall.Close(saved[fd])
-			}
-		}
-		_ = tty.Close()
-	}, nil
+	return restore, nil
 }

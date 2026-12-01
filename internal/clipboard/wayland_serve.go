@@ -55,6 +55,7 @@ func (Wayland) Set(_ context.Context, it Item, sel Selection) error {
 		return errors.New("clipboard helper failed")
 	case <-time.After(5 * time.Second):
 		_ = cmd.Process.Kill()
+		go func() { _ = cmd.Wait() }()
 		return errors.New("clipboard helper timed out")
 	}
 }

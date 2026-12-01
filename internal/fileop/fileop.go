@@ -115,7 +115,7 @@ func Copy(src, dst string) error {
 		}
 		return os.Symlink(target, dst)
 	case info.IsDir():
-		if err := os.Mkdir(dst, info.Mode().Perm()); err != nil {
+		if err := os.Mkdir(dst, info.Mode().Perm()|0o700); err != nil {
 			return err
 		}
 		entries, err := os.ReadDir(src)

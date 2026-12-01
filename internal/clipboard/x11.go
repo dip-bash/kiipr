@@ -74,7 +74,7 @@ func (x X11) readTarget(ctx context.Context, sel Selection, target string, maxBy
 func (x X11) read(ctx context.Context, sel Selection, lim Limits) (Item, bool) {
 	targets := x.targets(ctx, sel)
 	if len(targets) == 0 { // xsel, or an owner that does not list targets: plain text
-		data, ok := x.readTarget(ctx, sel, "", max(lim.MaxText, 1))
+		data, ok := x.readTarget(ctx, sel, "", maxFor(candidate{KindText, ""}, lim))
 		if !ok {
 			return Item{}, false
 		}
@@ -83,6 +83,9 @@ func (x X11) read(ctx context.Context, sel Selection, lim Limits) (Item, bool) {
 	for _, c := range candidates(targets) {
 		data, ok := x.readTarget(ctx, sel, c.mime, maxFor(c, lim))
 		if !ok {
+			if c.kind == KindFiles {
+				continue // listed but unreadable file format: try text next
+			}
 			return Item{}, false
 		}
 		if it, ok := buildItem(c, data, lim); ok {
@@ -111,7 +114,7 @@ func (x X11) Set(ctx context.Context, it Item, sel Selection) error {
 	switch {
 	case it.Kind == KindText && x.tool == "xclip":
 		cmd, body = exec.CommandContext(ctx, "xclip", "-selection", string(sel), "-i"), []byte(it.Text)
-	case it.Kind == KindText:
+	case it.Kind != KindImage && x.tool != "xclip":
 		cmd, body = exec.CommandContext(ctx, "xsel", "--"+string(sel), "--input"), []byte(it.Text)
 	case x.tool != "xclip":
 		return errors.New("copying images and files on X11 needs xclip (xsel only handles text)")
